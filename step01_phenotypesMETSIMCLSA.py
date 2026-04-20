@@ -170,18 +170,18 @@ if __name__ == "__main__":
 
     mappa = getPhenotypeCodesNamesMap(BASE_WORKING_DIRECTORY_CIBCB2026_D + PHENOTYPE_CODES_NAMES_FILE_NAME)
 
-    # id = "C35"
+    id = "C35"
     # inputFilePath = PHENOTYPE_DIRECTORY + id + ".tsv"
     # metaboliteId = mappa.get(id)
     # print("Metabolite id: " + metaboliteId)
-    # outputFilePath = PHENOTYPE_DIRECTORY_MOD + id + ".parquet"
+    outputFilePath = PHENOTYPE_DIRECTORY_MOD + id + ".parquet"
     #
     # #normalize_metsim_sumstats(inputFilePath, outputFilePath, metaboliteId)
-    # pd.set_option("display.max_columns", None)
-    # pd.set_option("display.width", None)
-    # pd.set_option("display.max_colwidth", None)
-    # df = pd.read_parquet(outputFilePath)
-    # print(df.head(10))
+    pd.set_option("display.max_columns", None)
+    pd.set_option("display.width", None)
+    pd.set_option("display.max_colwidth", None)
+    df = pd.read_parquet(outputFilePath)
+    print(df.head(10))
 
     #organizaCLSAfiles()
 
@@ -199,6 +199,7 @@ if __name__ == "__main__":
 
 
     #fixParquetFiles()
+
     normalize_metsim_sumstats_for_all_files()
     normalize_clsa_sumstats_for_all_files()
 

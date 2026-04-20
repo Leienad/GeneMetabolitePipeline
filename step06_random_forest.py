@@ -119,7 +119,7 @@ def load_table(path: str) -> pd.DataFrame:
 # =========================
 # PREP
 # =========================
-def prepare_dataframe(df: pd.DataFrame) -> pd.DataFrame:
+def prepare_dataframe_filtering_by_gene_target(df: pd.DataFrame, geneTarget: str) -> pd.DataFrame:
     df = df.copy()
 
     if C.COLUMN_GENE_NAME not in df.columns:
@@ -134,10 +134,10 @@ def prepare_dataframe(df: pd.DataFrame) -> pd.DataFrame:
     df["gene_name_upper"] = df[C.COLUMN_GENE_NAME].astype(str).str.upper()
 
     # Filtro per il gene interessato
-    df = df[df["gene_name_upper"] == GENE_TARGET].copy()
+    df = df[df["gene_name_upper"] == geneTarget].copy()
 
     if df.empty:
-        raise ValueError(f"Nessuna riga trovata per {GENE_TARGET}")
+        raise ValueError(f"Nessuna riga trovata per {geneTarget}")
 
     for c in FEATURE_COLS + [C.COLUMN_FEATURE_DIRECT_MIN_P, C.COLUMN_FEATURE_DIRECT_NUM_SIG]:
         df[c] = pd.to_numeric(df[c], errors="coerce")
@@ -197,6 +197,22 @@ def build_params(objective: str, eval_metric: str):
     }
     return params
 
+
+def showTopMetabolites(df_results:pd.DataFrame, numberOfTopMetabolitesToShow):
+    print("\nTop 20 metaboliti candidati per SLC25A47:")
+    cols_to_show = [
+        c for c in [
+            C.COLUMN_METABOLITE_ID_LOWER,
+            C.COLUMN_HMDB_ID,
+            C.COLUMN_FEATURE_DIRECT_MIN_P,
+            C.COLUMN_FEATURE_DIRECT_NUM_SIG,
+            "prediction",
+            "predicted_p" if "predicted_p" in df_results.columns else None,
+            "predicted_sig_probability" if "predicted_sig_probability" in df_results.columns else None
+        ] if c is not None
+    ]
+    print(df_results[cols_to_show].head(numberOfTopMetabolitesToShow).to_string(index=False))
+
 # =========================
 # MAIN
 # =========================
@@ -206,7 +222,7 @@ def main():
     print(df.head(10))
     print(df.shape)
 
-    df_gene = prepare_dataframe(df)
+    df_gene = prepare_dataframe_filtering_by_gene_target(df, GENE_TARGET)
     print(df_gene.shape)
 
     print(f"Gene target: {GENE_TARGET}")
@@ -251,8 +267,6 @@ def main():
     preds_test = model.predict(dtest)
 
     if is_classification:
-      
-
         pred_label = (preds_test >= 0.5).astype(np.int32)
         acc = accuracy_score(y_test, pred_label)
         auc = roc_auc_score(y_test, preds_test) if len(np.unique(y_test)) > 1 else np.nan
@@ -284,18 +298,21 @@ def main():
     result = result.sort_values(sort_col, ascending=False)
 
     print("\nTop 20 metaboliti candidati per SLC25A47:")
-    cols_to_show = [
-        c for c in [
-            C.COLUMN_METABOLITE_ID_LOWER,
-            C.COLUMN_HMDB_ID,
-            C.COLUMN_FEATURE_DIRECT_MIN_P,
-            C.COLUMN_FEATURE_DIRECT_NUM_SIG,
-            "prediction",
-            "predicted_p" if "predicted_p" in result.columns else None,
-            "predicted_sig_probability" if "predicted_sig_probability" in result.columns else None
-        ] if c is not None
-    ]
-    print(result[cols_to_show].head(20).to_string(index=False))
+    # cols_to_show = [
+    #     c for c in [
+    #         C.COLUMN_METABOLITE_ID_LOWER,
+    #         C.COLUMN_HMDB_ID,
+    #         C.COLUMN_FEATURE_DIRECT_MIN_P,
+    #         C.COLUMN_FEATURE_DIRECT_NUM_SIG,
+    #         "prediction",
+    #         "predicted_p" if "predicted_p" in result.columns else None,
+    #         "predicted_sig_probability" if "predicted_sig_probability" in result.columns else None
+    #     ] if c is not None
+    # ]
+    #print(result[cols_to_show].head(20).to_string(index=False))
+    print(showTopMetabolites(result, 20))
+    #print(result.head(20))
+
 
     print("\nSalvataggio risultati...")
     result.to_csv(OUTPUT_PRED, index=False)
@@ -318,9 +335,20 @@ def main():
 
 if __name__ == "__main__":
     utils.pandasRemoveLimitsOptions()
+
+    # print("Caricamento file: " + INPUT_FILE)
+    # df = load_table(INPUT_FILE)
+    # print(df.sample(n = 10))
+    # print(df.shape)
+    # df_gene = prepare_dataframe_filtering_by_gene_target(df, GENE_TARGET)
+    # print(df_gene.head(10))
+    # #print(df_gene.sample(n=10))
+    # print(df_gene.shape)
+
+
     df_gene, y, model = main()
-    print("Serializing output...")
-    df_gene.to_parquet(C.BASE_WORKING_DIRECTORY_CIBCB2026_C + "features.parquet")
-    utils.serialize(y, C.BASE_WORKING_DIRECTORY_CIBCB2026_C + "y.srz")
-    utils.serialize(model, C.BASE_WORKING_DIRECTORY_CIBCB2026_C + "model.srz")
+    # print("Serializing output...")
+    # df_gene.to_parquet(C.BASE_WORKING_DIRECTORY_CIBCB2026_C + "features.parquet")
+    # utils.serialize(y, C.BASE_WORKING_DIRECTORY_CIBCB2026_C + "y.srz")
+    # utils.serialize(model, C.BASE_WORKING_DIRECTORY_CIBCB2026_C + "model.srz")
 
