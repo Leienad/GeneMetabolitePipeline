@@ -1,5 +1,5 @@
 """
-Step 08: 5-Fold Cross-Validation FULL vs NET per SLC25A47
+Step 08: 5-Fold Cross-Validation FULL vs NET per il gene target
 - Compatibile con step06_random_forest.py e step07_diagnostic_checks.py
 - Riutilizza FEATURE_COLS, CHEM_COLS, REACT_COLS, EXTRA_NUMERIC_COLS
 - Stessi parametri XGBoost GPU
@@ -188,7 +188,7 @@ def _run_cv_single_set(df_gene, y, feature_cols, objective, eval_metric, is_clas
 
 
 def final_checks():
-    importance_df = pd.read_csv(C.BASE_WORKING_DIRECTORY_CIBCB2026_C + "slc25a47_xgb_feature_importance.csv")
+    importance_df = pd.read_csv(C.BASE_WORKING_DIRECTORY_CIBCB2026_C + step06.GENE_TARGET.lower() + "_xgb_feature_importance.csv")
     print("Top 5 features FULL:")
     print(importance_df.head())
 
@@ -202,8 +202,8 @@ if __name__ == "__main__":
     print(TITLE)
     utils.pandasRemoveLimitsOptions()
 
-    # features = step06.load_table(step06.INPUT_FILE)
-    # df_cv_summary, df_oof = check5_cross_validation_full_vs_net(features, None)
+    features = step06.load_table(step06.INPUT_FILE)
+    df_cv_summary, df_oof = check5_cross_validation_full_vs_net(features, None)
 
     final_checks()
 

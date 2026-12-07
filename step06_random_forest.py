@@ -14,7 +14,10 @@ from sklearn.metrics import roc_auc_score, accuracy_score
 # CONFIG
 # =========================
 INPUT_FILE = C.FULL_FEATURES_FILE_PATH_STEP5_REACTION_COMPLETE_PARQUET
-GENE_TARGET = "SLC25A47"
+#GENE_TARGET = "SLC25A1"
+#GENE_TARGET = "SLC25A45"
+GENE_TARGET = "SLC25A37"
+#GENE_TARGET = "SLC25A47"
 
 # target possibili:
 # - logp         -> predice -log10(direct_min_p)
@@ -25,8 +28,6 @@ TARGET_MODE_NUM_SIG = "num_sig"
 TARGET_MODE_BINARY_SIG = "binary_sig"
 
 TARGET_MODE = TARGET_MODE_LOGP
-
-
 
 P_THRESHOLD = 5e-8
 TEST_SIZE = 0.2
@@ -105,16 +106,18 @@ FEATURE_COLS = get_feature_cols(TARGET_MODE)
 # IO
 # =========================
 def load_table(path: str) -> pd.DataFrame:
+    result = None
     p = Path(path)
     if not p.exists():
         raise FileNotFoundError(f"File non trovato: {path}")
 
     if p.suffix.lower() == ".parquet":
-        return pd.read_parquet(p)
+        result = pd.read_parquet(p)
     elif p.suffix.lower() == ".csv":
-        return pd.read_csv(p)
+        result = pd.read_csv(p)
     else:
         raise ValueError(f"Formato file non supportato: {p.suffix}")
+    return result
 
 # =========================
 # PREP
@@ -199,7 +202,7 @@ def build_params(objective: str, eval_metric: str):
 
 
 def showTopMetabolites(df_results:pd.DataFrame, numberOfTopMetabolitesToShow):
-    print("\nTop 20 metaboliti candidati per SLC25A47:")
+    print("\nTop 20 metaboliti candidati per " + GENE_TARGET + ":")
     cols_to_show = [
         c for c in [
             C.COLUMN_METABOLITE_ID_LOWER,
@@ -278,7 +281,7 @@ def main():
         print(f"R2: {r2:.6f}")
         print(f"RMSE: {rmse:.6f}")
 
-    print("\nPredizione su tutte le righe SLC25A47...")
+    print("\nPredizione su tutte le righe " + GENE_TARGET + "...")
     all_preds = model.predict(dall)
 
     result = df_gene[META_COLS + [C.COLUMN_FEATURE_DIRECT_MIN_P, C.COLUMN_FEATURE_DIRECT_NUM_SIG]].copy()
@@ -297,7 +300,7 @@ def main():
 
     result = result.sort_values(sort_col, ascending=False)
 
-    print("\nTop 20 metaboliti candidati per SLC25A47:")
+    #print("\nTop 20 metaboliti candidati per " + GENE_TARGET + ":")
     # cols_to_show = [
     #     c for c in [
     #         C.COLUMN_METABOLITE_ID_LOWER,
@@ -347,8 +350,8 @@ if __name__ == "__main__":
 
 
     df_gene, y, model = main()
-    # print("Serializing output...")
-    # df_gene.to_parquet(C.BASE_WORKING_DIRECTORY_CIBCB2026_C + "features.parquet")
-    # utils.serialize(y, C.BASE_WORKING_DIRECTORY_CIBCB2026_C + "y.srz")
-    # utils.serialize(model, C.BASE_WORKING_DIRECTORY_CIBCB2026_C + "model.srz")
+    print("Serializing output...")
+    df_gene.to_parquet(C.BASE_WORKING_DIRECTORY_CIBCB2026_C + GENE_TARGET.lower() + "_features.parquet")
+    utils.serialize(y, C.BASE_WORKING_DIRECTORY_CIBCB2026_C + GENE_TARGET.lower() + "_y.srz")
+    utils.serialize(model, C.BASE_WORKING_DIRECTORY_CIBCB2026_C + GENE_TARGET.lower() + "_model.srz")
 

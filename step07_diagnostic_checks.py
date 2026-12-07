@@ -9,7 +9,7 @@ from sklearn.metrics import r2_score, mean_squared_error
 import xgboost as xgb
 from scipy.stats import spearmanr
 
-PREDICTIONS_CSV = C.BASE_WORKING_DIRECTORY_CIBCB2026_C + "slc25a47_xgb_predictions.csv"
+PREDICTIONS_CSV = C.BASE_WORKING_DIRECTORY_CIBCB2026_C + step06.GENE_TARGET.lower() + "_xgb_predictions.csv"
 
 def getTopMetabolites():
     predictions = pd.read_csv(PREDICTIONS_CSV)
@@ -24,7 +24,7 @@ def getTopMetabolitesLower():
 
 #TOP_METABOLITES = getTopMetabolites()
 
-def check1_conferma_biologica(features: pd.DataFrame, gene_target: str = step06.GENE_TARGET):
+def check1_biological_confirmation(features: pd.DataFrame, gene_target: str = step06.GENE_TARGET):
     print("[1] --- CHECK 1 - CONFERMA BIOLOGICA ---")
     df = features.copy()
     df[C.CHECK_COLUMN_METABOLITE_KEY] = df[C.COLUMN_METABOLITE_ID_LOWER].astype(str).str.strip().str.lower()
@@ -40,6 +40,8 @@ def check1_conferma_biologica(features: pd.DataFrame, gene_target: str = step06.
     for c in numeric_cols:
         if c in sub.columns:
             sub[c] = pd.to_numeric(sub[c], errors="coerce")
+
+    gene_present_col = gene_target.lower() + "_present"  # nome dinamico
 
     summary = (
         sub.groupby(C.CHECK_COLUMN_METABOLITE_KEY, dropna=False)
@@ -74,14 +76,15 @@ def check1_conferma_biologica(features: pd.DataFrame, gene_target: str = step06.
 
 
 
-            slc25a47_present=(C.COLUMN_GENE_NAME, lambda x: int(x.astype(str).str.upper().eq(gene_target).any())),
+            #slc25a47_present=(C.COLUMN_GENE_NAME, lambda x: int(x.astype(str).str.upper().eq(gene_target).any())),
+            **{gene_present_col: (C.COLUMN_GENE_NAME, lambda x: int(x.astype(str).str.upper().eq(gene_target).any()))}
         )
         .reset_index(drop=True)
     )
 
     print("\n=== CHECK 1: Summary per metabolita top ===")
     print(
-        summary.sort_values(["slc25a47_present", "best_direct_min_p"],
+        summary.sort_values([gene_present_col, "best_direct_min_p"],
                             ascending=[False, True]).to_string(index=False)
     )
     return summary, sub
@@ -153,7 +156,7 @@ def check2_network_only_model(features: pd.DataFrame, y_all, all_feature_columns
 
 def check3_4predictionsFullVSNetworkRowByRow(df_gene: pd.DataFrame, model_full, model_net, all_features, features_net):
     print("[3-4] --- PRELUDIO CHECK 3-4 - Predictions Full vs Network ---")
-    # ----- PREDIZIONI PER TUTTE LE RIGHE DI SLC25A47 -----
+    # ----- PREDIZIONI PER TUTTE LE RIGHE DEL GENE TARGET -----
 
     # X per i due modelli
     X_full_all = df_gene[all_features].astype(np.float32)
@@ -166,10 +169,10 @@ def check3_4predictionsFullVSNetworkRowByRow(df_gene: pd.DataFrame, model_full, 
     df_gene[C.CHECK_COLUMN_PRED_FULL] = model_full.predict(d_full_all)
     df_gene[C.CHECK_COLUMN_PRED_NET] = model_net.predict(d_net_all)
 
-    df_gene["delta_pred"] = df_gene[C.CHECK_COLUMN_PRED_FULL] - df_gene[C.CHECK_COLUMN_PRED_NET]
-    df_gene["abs_delta_pred"] = df_gene["delta_pred"].abs()
+    df_gene[C.CHECK_DELTA_PRED] = df_gene[C.CHECK_COLUMN_PRED_FULL] - df_gene[C.CHECK_COLUMN_PRED_NET]
+    df_gene["abs_delta_pred"] = df_gene[C.CHECK_DELTA_PRED].abs()
 
-    df_gene.to_csv(C.BASE_WORKING_DIRECTORY_CIBCB2026_C + "df_gene.csv")
+    df_gene.to_csv(C.BASE_WORKING_DIRECTORY_CIBCB2026_C + "df_" + step06.GENE_TARGET + "_gene.csv")
 
     # Group-by per metabolita
     group = (
@@ -179,7 +182,7 @@ def check3_4predictionsFullVSNetworkRowByRow(df_gene: pd.DataFrame, model_full, 
             n_pairs=(C.COLUMN_GENE_NAME, "size"),
             mean_pred_full=(C.CHECK_COLUMN_PRED_FULL, "mean"),
             mean_pred_net=(C.CHECK_COLUMN_PRED_NET, "mean"),
-            mean_delta=("delta_pred", "mean"),
+            mean_delta=(C.CHECK_DELTA_PRED, "mean"),
             mean_abs_delta=("abs_delta_pred", "mean"),
             best_pred_full=(C.CHECK_COLUMN_PRED_FULL, "max"),
             best_pred_net=(C.CHECK_COLUMN_PRED_NET, "max"),
@@ -189,13 +192,13 @@ def check3_4predictionsFullVSNetworkRowByRow(df_gene: pd.DataFrame, model_full, 
     )
 
     # Frazione di segnale spiegata dalla rete
-    group["net_fraction"] = group[C.CHECK_COLUMN_MEAN_PRED_NET] / group[C.CHECK_COLUMN_MEAN_PRED_FULL]
-    group.loc[group[C.CHECK_COLUMN_MEAN_PRED_FULL] == 0, "net_fraction"] = np.nan
+    group[C.CHECK_NET_FRACTION] = group[C.CHECK_COLUMN_MEAN_PRED_NET] / group[C.CHECK_COLUMN_MEAN_PRED_FULL]
+    group.loc[group[C.CHECK_COLUMN_MEAN_PRED_FULL] == 0, C.CHECK_NET_FRACTION] = np.nan
 
     # Ranking per confronto stabilità
     group[C.CHECK_COLUMN_RANK_FULL] = group[C.CHECK_COLUMN_MEAN_PRED_FULL].rank(ascending=False, method="min")
     group[C.CHECK_COLUMN_RANK_NET] = group[C.CHECK_COLUMN_MEAN_PRED_NET].rank(ascending=False, method="min")
-    group["rank_shift"] = group[C.CHECK_COLUMN_RANK_NET] - group[C.CHECK_COLUMN_RANK_FULL]
+    group[C.CHECK_RANK_SHIFT] = group[C.CHECK_COLUMN_RANK_NET] - group[C.CHECK_COLUMN_RANK_FULL]
 
     top_metabolites_lower = getTopMetabolitesLower()
 
@@ -211,11 +214,11 @@ def check3_4predictionsFullVSNetworkRowByRow(df_gene: pd.DataFrame, model_full, 
         "any_react_data",
         C.CHECK_COLUMN_MEAN_PRED_FULL,
         C.CHECK_COLUMN_MEAN_PRED_NET,
-        "net_fraction",
+        C.CHECK_NET_FRACTION,
         "mean_abs_delta",
         C.CHECK_COLUMN_RANK_FULL,
         C.CHECK_COLUMN_RANK_NET,
-        "rank_shift",
+        C.CHECK_RANK_SHIFT,
     ]
 
     print("=== CHECK 3/4: top 20, contributo della rete e stabilità del ranking ===")
@@ -224,8 +227,8 @@ def check3_4predictionsFullVSNetworkRowByRow(df_gene: pd.DataFrame, model_full, 
     return group
 
 def check4(group: pd.DataFrame):
-    # su TUTTI i metaboliti di SLC25A47 (group è il tuo df groupby già calcolato)
-    rho, pval = spearmanr(group["rank_full"], group["rank_net"])
+    # su TUTTI i metaboliti del gene target (group è il df groupby già calcolato)
+    rho, pval = spearmanr(group[C.CHECK_COLUMN_RANK_FULL], group[C.CHECK_COLUMN_RANK_NET])
     print(f"=== CHECK 4: STABILITÀ RANKING (Spearman corr) ===")
     print(f"Spearman ρ (full vs net): {rho:.4f} (p={pval:.4f})")
     print(f"N metaboliti: {len(group)}")
@@ -241,24 +244,24 @@ def check4(group: pd.DataFrame):
 
     # metaboliti con |rank_shift| piccolo E net_fraction decente
     stable = group[
-        (group["rank_shift"].abs() < 50) &
-        (group["net_fraction"] > 0.7)
-        ].sort_values("rank_full")
+        (group[C.CHECK_RANK_SHIFT].abs() < 50) &
+        (group[C.CHECK_NET_FRACTION] > 0.7)
+        ].sort_values(C.CHECK_COLUMN_RANK_FULL)
 
     print("\nTop metaboliti STABILI (rete li tiene in posizione):")
-    print(stable[["metaboliteIdLower", "net_fraction", "rank_shift"]].head(10))
+    print(stable[[C.COLUMN_METABOLITE_ID_LOWER, C.CHECK_NET_FRACTION, C.CHECK_RANK_SHIFT]].head(10))
 
 
 if __name__ == "__main__":
     print("Deserializing files...")
     features = pd.read_parquet(C.FULL_FEATURES_FILE_PATH_STEP5_REACTION_COMPLETE_PARQUET)
-    df_gene = pd.read_parquet(C.BASE_WORKING_DIRECTORY_CIBCB2026_C + "features.parquet")
-    y = utils.deserialize(C.BASE_WORKING_DIRECTORY_CIBCB2026_C + "y.srz")
-    model = utils.deserialize(C.BASE_WORKING_DIRECTORY_CIBCB2026_C + "model.srz")
+    df_gene = pd.read_parquet(C.BASE_WORKING_DIRECTORY_CIBCB2026_C + step06.GENE_TARGET.lower() + "_features.parquet")
+    y = utils.deserialize(C.BASE_WORKING_DIRECTORY_CIBCB2026_C + step06.GENE_TARGET.lower() + "_y.srz")
+    model = utils.deserialize(C.BASE_WORKING_DIRECTORY_CIBCB2026_C + step06.GENE_TARGET.lower() + "_model.srz")
 
     all_features = step06.ALL_NUMERIC_FEATURES
 
-    summary, sub = check1_conferma_biologica(features)
+    summary, sub = check1_biological_confirmation(features)
     model_net, net_features = check2_network_only_model(df_gene, y, all_features, model)
 
     group = check3_4predictionsFullVSNetworkRowByRow(df_gene, model, model_net, all_features, net_features)
@@ -268,14 +271,4 @@ if __name__ == "__main__":
     #print(getTopMetabolitesLower())
     # top_keys = [m.strip().lower() for m in TOP_METABOLITES]
     # print(top_keys)
-
-
-    
-
-
-
-
-
-
-
 

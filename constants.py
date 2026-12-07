@@ -1,3 +1,5 @@
+from idlelib.parenmatch import CHECK_DELAY
+
 BASE_WORKING_DIRECTORY_CIBCB2026_C = "C:\\Temp\\CIBCB 2026\\"
 FULL_FEATURES_FILE_PATH_STEP5_REACTION_COMPLETE_PARQUET = BASE_WORKING_DIRECTORY_CIBCB2026_C + "gene_met_gwas_features_chemical_reaction_complete.parquet"
 FULL_FEATURES_FILE_PATH_STEP5_REACTION_COMPLETE_CSV = BASE_WORKING_DIRECTORY_CIBCB2026_C + "gene_met_gwas_features_chemical_reaction_complete.csv"
@@ -52,4 +54,10 @@ CHECK_COLUMN_MEAN_PRED_NET = "mean_pred_net"
 
 CHECK_COLUMN_RANK_FULL = "rank_full"
 CHECK_COLUMN_RANK_NET = "rank_net"
+
+CHECK_NET_FRACTION = "net_fraction"
+CHECK_RANK_SHIFT = "rank_shift"
+CHECK_DELTA_PRED = "delta_pred"
+
+
 
