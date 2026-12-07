@@ -1,0 +1,11 @@
+# (pip freeze > requirements.txt) before archiving the release for the paper.
+
+pandas>=3.0.2            # data handling throughout the pipeline
+numpy>=2.4.4             # numerical operations and p-value aggregation
+pyarrow>=23.0.1          # Parquet I/O for the large feature tables
+scipy>=1.17.1            # Spearman correlation in the diagnostic checks
+scikit-learn>=1.8        # train/test split, K-fold, R2 and RMSE
+xgboost>=3.2.0           # tree-ensemble regression model (steps 06-08)
+pyranges>=0.1.4          # gene windows and SNP-to-gene mapping (step 02)
+rdkit>=2026.3.1          # molecular fingerprints for chemical neighbors (step 04)
+networkx>=3.6.1          # reaction graph built from Recon3D (step 05)

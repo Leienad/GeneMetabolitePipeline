@@ -1,0 +1,29 @@
+# --- Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# --- IDE
+.idea/
+.vscode/
+
+# --- Data and pipeline outputs
+# The pipeline reads and writes several hundred GB under the working directory
+# configured in constants.py; nothing of that belongs in the repository.
+*.parquet
+*.srz
+*.gz
+*.zip
+Recon3D.json
+hmdb_metabolites.xml
+gwas_summary_statistics/
+phenotype_summary_statistics*/
+snp_mapped/
+features_gwas*/
+
+# --- OS
+Thumbs.db
+.DS_Store
